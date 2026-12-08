@@ -1,0 +1,13 @@
+`timescale 1ns / 1ps
+
+module aes(input clk, 
+           input reset, 
+           input start,
+           input [127:0] plain_text, key_in,
+           output [127:0] cipher_text,
+           output done);
+    wire [3:0]   round;
+    wire [127:0] round_key;
+    keys cd(key_in, round, round_key);
+    block ab(clk, reset, start, plain_text, key_in, round_key, round, cipher_text, done);
+endmodule
