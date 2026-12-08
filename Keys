@@ -1,0 +1,15 @@
+`timescale 1ns / 1ps
+//////////////////////////////////////////////////////////////////////////////////
+
+
+module keys(input [127:0] key_in, input [3:0] round, output reg [127:0] round_key);
+    wire [127:0] r1,r2,r3,r4,r5,r6,r7,r8,r9,r10;
+    key_expansion ke(key_in,r1,r2,r3,r4,r5,r6,r7,r8,r9,r10);
+    always @(*) case (round)
+        4'd0: round_key = r1;  4'd1: round_key = r2;
+        4'd2: round_key = r3;  4'd3: round_key = r4;
+        4'd4: round_key = r5;  4'd5: round_key = r6;
+        4'd6: round_key = r7;  4'd7: round_key = r8;
+        4'd8: round_key = r9;  default: round_key = r10;
+    endcase
+endmodule
