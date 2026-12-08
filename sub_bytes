@@ -1,0 +1,26 @@
+`timescale 1ns / 1ps
+
+
+module sub_bytes(
+    input [127:0]in,
+    output [127:0] out
+
+    );
+    sbox a0(in[7:0],out[7:0]);
+    sbox a1(in[15:8],out[15:8]);
+    sbox a2(in[23:16],out[23:16]);
+    sbox a3(in[31:24],out[31:24]);
+    sbox a4(in[39:32],out[39:32]);
+    sbox a5(in[47:40],out[47:40]);
+    sbox a6(in[55:48],out[55:48]);
+    sbox a7(in[63:56],out[63:56]);
+    sbox a8(in[71:64],out[71:64]);
+    sbox a9(in[79:72],out[79:72]);
+    sbox a10(in[87:80],out[87:80]);
+    sbox a11(in[95:88],out[95:88]);
+    sbox a12(in[103:96],out[103:96]);
+    sbox a13(in[111:104],out[111:104]);
+    sbox a14(in[119:112],out[119:112]);
+    sbox a15(in[127:120],out[127:120]);
+
+endmodule
