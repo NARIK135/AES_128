@@ -112,15 +112,6 @@ RTL Simulation and Waveform Analysis
 
 Add your HDL language and simulator name here (for example, Verilog/SystemVerilog and ModelSim/Questa or Vivado), depending on the tools used.
 
-🚀 How to Run
-Clone this repository:
-bash
-git clone https://github.com/your-username/AES-128.git
-
-Navigate to the project directory:
-bash
-cd AES-128
-
 Open the project files using your HDL simulator.
 Compile the design and testbench.
 Run the simulation.
@@ -133,8 +124,6 @@ The simulation produced the expected ciphertext with the completion signal asser
 
 👨‍💻 Author
 
-Your Name
+Kiran Kumar
 
-GitHub: Your GitHub Profile
 
-⭐ If you find this project useful, consider giving this repository a star!
