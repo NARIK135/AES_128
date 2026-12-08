@@ -1,0 +1,142 @@
+
+`timescale 1ns / 1ps
+
+module aes_test;
+
+    reg          clk;
+    reg          reset;
+    reg          start;
+    reg  [127:0] plain_text;
+    reg  [127:0] key_in;
+    wire [127:0] cipher_text;
+    wire         done;
+
+    integer errors;
+    integer cycles;
+
+    aes dut (
+        .clk        (clk),
+        .reset      (reset),
+        .start      (start),
+        .plain_text (plain_text),
+        .key_in     (key_in),
+        .cipher_text(cipher_text),
+        .done       (done)
+    );
+
+    // 10 ns clock
+    initial clk = 0;
+    always #5 clk = ~clk;
+
+    // Run one encryption and compare against the expected ciphertext
+    task run_test;
+        input [127:0] pt;
+        input [127:0] key;
+        input [127:0] expected;
+        input [255:0] name;   // up to 32 ASCII chars
+        begin
+            // hold inputs stable for the whole operation
+            plain_text = pt;
+            key_in     = key;
+
+            // reset the core
+            reset = 1;
+            start = 0;
+            repeat (2) @(posedge clk);
+            #1 reset = 0;
+            @(posedge clk);
+
+            // one-cycle start pulse
+            #1 start = 1;
+            @(posedge clk);
+            #1 start = 0;
+
+            // wait for done, with a timeout
+            cycles = 0;
+            while (!done && cycles < 50) begin
+                @(posedge clk);
+                #1;
+                cycles = cycles + 1;
+            end
+
+            if (!done) begin
+                $display("[FAIL] %0s: timeout, done never asserted", name);
+                errors = errors + 1;
+            end else if (cipher_text !== expected) begin
+                $display("[FAIL] %0s", name);
+                $display("       key      = %h", key);
+                $display("       plain    = %h", pt);
+                $display("       expected = %h", expected);
+                $display("       got      = %h", cipher_text);
+                errors = errors + 1;
+            end else begin
+                $display("[PASS] %0s  (done after %0d cycles)  cipher = %h",
+                         name, cycles, cipher_text);
+            end
+
+            repeat (3) @(posedge clk);
+        end
+    endtask
+
+    initial begin
+        errors     = 0;
+        reset      = 1;
+        start      = 0;
+        plain_text = 0;
+        key_in     = 0;
+
+        #20;
+
+        // FIPS-197 Appendix C.1 (AES-128)
+        run_test(128'h00112233445566778899aabbccddeeff,
+                 128'h000102030405060708090a0b0c0d0e0f,
+                 128'h69c4e0d86a7b0430d8cdb78070b4c55a,
+                 "FIPS-197 C.1");
+
+        // FIPS-197 Appendix B
+        run_test(128'h3243f6a8885a308d313198a2e0370734,
+                 128'h2b7e151628aed2a6abf7158809cf4f3c,
+                 128'h3925841d02dc09fbdc118597196a0b32,
+                 "FIPS-197 B");
+
+        // NIST SP 800-38A ECB-AES128 block 1
+        run_test(128'h6bc1bee22e409f96e93d7e117393172a,
+                 128'h2b7e151628aed2a6abf7158809cf4f3c,
+                 128'h3ad77bb40d7a3660a89ecaf32466ef97,
+                 "SP800-38A ECB block 1");
+
+        // NIST SP 800-38A ECB-AES128 block 2
+        run_test(128'hae2d8a571e03ac9c9eb76fac45af8e51,
+                 128'h2b7e151628aed2a6abf7158809cf4f3c,
+                 128'hf5d3d58503b9699de785895a96fdbaaf,
+                 "SP800-38A ECB block 2");
+
+        // Repeat the first vector to confirm the core can be reused
+        run_test(128'h00112233445566778899aabbccddeeff,
+                 128'h000102030405060708090a0b0c0d0e0f,
+                 128'h69c4e0d86a7b0430d8cdb78070b4c55a,
+                 "FIPS-197 C.1 (rerun)");
+
+        $display("--------------------------------------------");
+        if (errors == 0)
+            $display("ALL TESTS PASSED");
+        else
+            $display("%0d TEST(S) FAILED", errors);
+        $display("--------------------------------------------");
+        $finish;
+    end
+
+    // Global watchdog
+    initial begin
+        #100000;
+        $display("[FAIL] global timeout");
+        $finish;
+    end
+
+    // Optional: dump waveforms
+    initial begin
+        $dumpfile("aes_test.vcd");
+        $dumpvars(0, aes_test);
+    end
+
+endmodule
