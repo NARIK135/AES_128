@@ -1,0 +1,45 @@
+`timescale 1ns / 1ps
+//////////////////////////////////////////////////////////////////////////////////
+
+
+module block(
+    input clk, reset, start,
+    input [127:0] in, key, round_key,
+    output [3:0] round,
+    output reg [127:0] out,
+    output reg done
+);
+    wire [127:0] w1, w2, w3;
+    reg  [127:0] k;
+    reg  [3:0]   count;
+    reg          busy;
+
+    assign round = count;
+
+    sub_bytes  a(k,  w1);
+    shift_rows b(w1, w2);
+    mixcolumn  c(w2, w3);
+
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            count <= 0; busy <= 0; done <= 0; k <= 0; out <= 0;
+        end else begin
+            done <= 0;
+            if (!busy) begin
+                if (start) begin
+                    k <= in ^ key;      // initial AddRoundKey
+                    count <= 0;
+                    busy <= 1;
+                end
+            end else if (count == 4'd9) begin
+                out   <= w2 ^ round_key; // final round, no MixColumns
+                done  <= 1;
+                busy  <= 0;
+                count <= 0;
+            end else begin
+                k     <= w3 ^ round_key;
+                count <= count + 1;
+            end
+        end
+    end
+endmodule
